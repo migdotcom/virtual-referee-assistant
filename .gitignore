@@ -33,3 +33,9 @@ step_outputs/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Terraform (commit .terraform.lock.hcl for reproducible provider versions)
+infra/.terraform/
+*.tfstate
+*.tfstate.*
+infra/terraform.tfvars

@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars and set for your account.
+project_id = "data-driven-eng-dev"
+region     = "us-central1"
+
+# First apply: leave these as-is (infra only, no service yet).
+deploy_cloud_run = false
+# image          = "us-central1-docker.pkg.dev/<project>/vra/vra:latest"
+# allow_unauthenticated = false

@@ -1,0 +1,27 @@
+# Build + push the VRA image to Artifact Registry via Cloud Build.
+# Usage:
+#   gcloud builds submit --config cloudbuild.yaml \
+#     --substitutions=_REGION=us-central1,_REPO=vra,_TAG=latest
+#
+# Defaults target the data-driven-eng-dev layout; override _REGION/_REPO for
+# another account.
+
+substitutions:
+  _REGION: us-central1
+  _REPO: vra
+  _IMAGE: vra
+  _TAG: latest
+
+images:
+  - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_IMAGE}:${_TAG}"
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_IMAGE}:${_TAG}"
+      - .
+
+options:
+  logging: CLOUD_LOGGING_ONLY

@@ -1,0 +1,22 @@
+# Keep the image slim AND clean of anything we can't ship.
+.git/
+.github/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Never ship the vendored fork glue (no upstream license).
+third_party/
+
+# Local-only: data, infra, docs, tests, spikes.
+data/
+outputs/
+step_outputs/
+infra/
+spikes/
+tests/
+*.md
+!README.md
+.env

@@ -1,0 +1,18 @@
+# Build-context upload filter for `gcloud builds submit`.
+# Keep it lean and never ship the unlicensed glue.
+.git/
+.github/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+third_party/
+infra/
+spikes/
+tests/
+data/
+outputs/
+step_outputs/
+*.tfstate
+*.tfstate.*
