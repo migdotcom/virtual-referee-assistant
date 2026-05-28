@@ -1,0 +1,65 @@
+[project]
+name = "vra"
+version = "0.1.0"
+description = "Virtual Referee Assistant — VAR-style agentic officiating brain for jiu-jitsu (Falcon perception + Gemma reasoning + RAG over IBJJF rules)."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Miguel Dominguez" }]
+license = { text = "Proprietary" }
+
+# Base deps are import-safe everywhere (CI, cloud, laptop). Heavy/runtime-specific
+# packages live in extras so `import vra` and the test suite never need a GPU,
+# Apple Silicon, or GCP credentials.
+dependencies = [
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "pillow>=10.0",
+    "numpy>=1.26",
+    "pypdf>=4.0",
+]
+
+[project.optional-dependencies]
+# Local Apple-Silicon runtime (the dev/inference path mirrored from the fork).
+# mlx-vlm is Apple-Silicon-only (arm64 macOS) — the marker keeps the universal
+# lock resolvable on Intel/Linux/CI.
+#
+# NOTE: `falcon-perception` is intentionally NOT listed here. Its upstream pins
+# `torch` to a CUDA-only index (cu128) with no macOS wheel, which would make the
+# lockfile unresolvable. Install it out-of-band on the Apple Silicon inference
+# box:  `make install-falcon`  (see Makefile). Keeps our lock clean + portable.
+local = [
+    "mlx-vlm>=0.1.0; platform_machine == 'arm64' and sys_platform == 'darwin'",
+    "pycocotools>=2.0.7",
+    "opencv-python-headless>=4.9",
+]
+# GCP deployment + distribution.
+cloud = [
+    "google-cloud-aiplatform>=1.60",
+    "google-cloud-pubsub>=2.21",
+    "google-cloud-storage>=2.16",
+    "opencv-python-headless>=4.9",
+]
+# RAG: local embedding fallback (Vertex embeddings come via the `cloud` extra).
+rag = ["sentence-transformers>=3.0"]
+# Human-in-the-loop ref tablet server.
+hitl = ["fastapi>=0.110", "uvicorn[standard]>=0.29", "jinja2>=3.1", "python-multipart>=0.0.9"]
+dev = ["ruff>=0.5", "pytest>=8.0", "pytest-cov>=5.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["vra"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["third_party"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

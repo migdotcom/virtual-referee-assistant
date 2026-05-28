@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      # Base + dev/rag/hitl only — never the `local` (MLX/Apple) or `cloud` (GCP)
+      # extras. The package must import and the suite must pass without a GPU or
+      # cloud credentials; runtime clients are lazy-imported behind the seam.
+      - name: Install
+        run: uv sync --extra dev --extra rag --extra hitl
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format check
+        run: uv run ruff format --check .
+
+      - name: Test
+        run: uv run pytest

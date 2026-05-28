@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VRA — Referee Console</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #0e1726; color: #eef; }
+    header { background: #16264a; padding: 14px 20px; font-weight: 700; }
+    .card { background: #16213b; margin: 16px; padding: 16px; border-radius: 12px; }
+    img { max-width: 100%; border-radius: 8px; }
+    .conf { font-size: 28px; font-weight: 800; }
+    .rule { background: #0b1424; padding: 10px; border-radius: 8px; font-size: 13px; }
+    button { font-size: 18px; padding: 12px 18px; border: 0; border-radius: 10px; margin-right: 8px; color: #fff; }
+    .ok { background: #2f9e44; } .no { background: #c92a2a; } .amend { background: #f08c00; }
+    input { padding: 8px; border-radius: 6px; border: 0; margin: 4px 0; }
+    .empty { opacity: .6; padding: 40px; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>🥋 Virtual Referee Assistant — Mat-side Console</header>
+  <div id="drafts"></div>
+  <script>
+    async function load() {
+      const res = await fetch('/api/pending');
+      const drafts = await res.json();
+      const root = document.getElementById('drafts');
+      const ids = Object.keys(drafts);
+      if (!ids.length) { root.innerHTML = '<div class="empty">No pending calls. Waiting…</div>'; return; }
+      root.innerHTML = ids.map(id => {
+        const d = drafts[id];
+        const cite = (d.citations || []).map(c => `<div class="rule"><b>${c.rule_id}</b> — ${c.title}<br>${c.text.slice(0,240)}…</div>`).join('');
+        return `<div class="card">
+          <div class="conf">${d.foul_type.toUpperCase()} · ${(d.confidence*100).toFixed(0)}% confidence</div>
+          <p><b>Limb state:</b> ${d.limb_state || '—'}</p>
+          <p>${d.rationale || ''}</p>
+          ${cite}
+          <form onsubmit="return submitVerdict(event, '${id}')">
+            <input name="ref_id" placeholder="Ref ID" required />
+            <input name="ref_signature" placeholder="Signature / initials" required />
+            <input name="ref_note" placeholder="Note (optional)" />
+            <input type="hidden" name="draft_id" value="${id}" />
+            <div>
+              <button class="ok" name="verdict" value="approved">Approve</button>
+              <button class="amend" name="verdict" value="amended">Amend</button>
+              <button class="no" name="verdict" value="rejected">Reject</button>
+            </div>
+          </form>
+        </div>`;
+      }).join('');
+    }
+    async function submitVerdict(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      fd.set('verdict', e.submitter.value);
+      await fetch('/api/validate', { method: 'POST', body: fd });
+      load();
+      return false;
+    }
+    load(); setInterval(load, 2000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Environments
+.venv/
+venv/
+.env
+
+# uv
+# (uv.lock IS committed — reproducible installs. Do not ignore it.)
+
+# Data: footage, rulebooks, built indexes — large/private, never committed.
+data/
+!data/.gitkeep
+!data/clips/.gitkeep
+!data/rules/.gitkeep
+
+# Pipeline outputs (annotated frames, draft reports)
+outputs/
+step_outputs/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Test/coverage
+.pytest_cache/
+.coverage
+htmlcov/

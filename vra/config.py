@@ -1,0 +1,64 @@
+"""Single source of truth for runtime configuration.
+
+All knobs are env-driven (prefix ``VRA_``) and read from a local ``.env`` via
+pydantic-settings. Importing this module is side-effect free beyond reading env.
+"""
+
+from __future__ import annotations
+
+from enum import Enum
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+class Runtime(str, Enum):
+    """Which model backend the pipeline talks to."""
+
+    LOCAL = "local"  # Apple Silicon / MLX — dev + iteration
+    VERTEX = "vertex"  # GCP Vertex AI — the deployable product
+
+
+class EmbeddingBackend(str, Enum):
+    LOCAL = "local"  # sentence-transformers
+    VERTEX = "vertex"  # Vertex text-embedding
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env", env_prefix="VRA_", extra="ignore", case_sensitive=False
+    )
+
+    # --- runtime seam ---
+    runtime: Runtime = Runtime.LOCAL
+
+    # --- GCP (already provisioned; do not create new infra) ---
+    gcp_project: str = "data-driven-eng-dev"
+    gcp_region: str = "us-central1"
+
+    # --- models ---
+    falcon_model_id: str = "tiiuae/Falcon-Perception"
+    gemma_model_id: str = "mlx-community/gemma-4-e4b-it-8bit"
+    vertex_gemma_endpoint: str | None = None
+
+    # --- distribution ---
+    pubsub_topic: str = "vra-validated-calls"
+
+    # --- RAG ---
+    embedding_backend: EmbeddingBackend = EmbeddingBackend.LOCAL
+    vertex_embedding_model: str = "text-embedding-005"
+    local_embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+
+    # --- paths ---
+    data_dir: Path = Field(default=PROJECT_ROOT / "data")
+    rules_dir: Path = Field(default=PROJECT_ROOT / "data" / "rules")
+    clips_dir: Path = Field(default=PROJECT_ROOT / "data" / "clips")
+    index_dir: Path = Field(default=PROJECT_ROOT / "data" / "rule_index")
+    outputs_dir: Path = Field(default=PROJECT_ROOT / "outputs")
+
+
+settings = Settings()
+"""Process-wide settings singleton. Import this, don't re-instantiate."""
