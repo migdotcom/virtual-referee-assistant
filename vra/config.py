@@ -16,10 +16,14 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
 class Runtime(str, Enum):
-    """Which model backend the pipeline talks to."""
+    """Which model backends the pipeline talks to.
 
-    LOCAL = "local"  # Apple Silicon / MLX — dev + iteration
-    VERTEX = "vertex"  # GCP Vertex AI — the deployable product
+    LOCAL → MLX Falcon + MLX Gemma (Apple Silicon only; dev on a Mac).
+    CLOUD → torch Falcon in-container + Gemini via Vertex (the deployable product).
+    """
+
+    LOCAL = "local"
+    CLOUD = "cloud"
 
 
 class EmbeddingBackend(str, Enum):
@@ -41,8 +45,15 @@ class Settings(BaseSettings):
 
     # --- models ---
     falcon_model_id: str = "tiiuae/Falcon-Perception"
+    # Reasoning: managed Gemini via Vertex (CLOUD runtime).
+    gemini_model: str = "gemini-2.5-flash"
+    # Reasoning: MLX Gemma (LOCAL runtime only).
     gemma_model_id: str = "mlx-community/gemma-4-e4b-it-8bit"
-    vertex_gemma_endpoint: str | None = None
+    # Falcon torch execution (CLOUD runtime). CPU-first; bump to "cuda"/"bfloat16"
+    # + compile=True when Falcon is promoted to a GPU host.
+    falcon_device: str = "cpu"
+    falcon_dtype: str = "float32"
+    falcon_compile: bool = False
 
     # --- distribution ---
     pubsub_topic: str = "vra-validated-calls"

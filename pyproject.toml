@@ -34,6 +34,7 @@ local = [
 ]
 # GCP deployment + distribution.
 cloud = [
+    "google-genai>=1.0",
     "google-cloud-aiplatform>=1.60",
     "google-cloud-pubsub>=2.21",
     "google-cloud-storage>=2.16",

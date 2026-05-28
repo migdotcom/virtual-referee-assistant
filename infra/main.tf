@@ -102,7 +102,7 @@ resource "google_cloud_run_v2_service" "hitl" {
       }
       env {
         name  = "VRA_RUNTIME"
-        value = "vertex"
+        value = "cloud"
       }
       env {
         name  = "VRA_GCP_PROJECT"

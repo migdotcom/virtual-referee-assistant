@@ -3430,6 +3430,7 @@ cloud = [
     { name = "google-cloud-aiplatform" },
     { name = "google-cloud-pubsub" },
     { name = "google-cloud-storage" },
+    { name = "google-genai" },
     { name = "opencv-python-headless" },
 ]
 dev = [
@@ -3458,6 +3459,7 @@ requires-dist = [
     { name = "google-cloud-aiplatform", marker = "extra == 'cloud'", specifier = ">=1.60" },
     { name = "google-cloud-pubsub", marker = "extra == 'cloud'", specifier = ">=2.21" },
     { name = "google-cloud-storage", marker = "extra == 'cloud'", specifier = ">=2.16" },
+    { name = "google-genai", marker = "extra == 'cloud'", specifier = ">=1.0" },
     { name = "jinja2", marker = "extra == 'hitl'", specifier = ">=3.1" },
     { name = "mlx-vlm", marker = "platform_machine == 'arm64' and sys_platform == 'darwin' and extra == 'local'", specifier = ">=0.1.0" },
     { name = "numpy", specifier = ">=1.26" },

@@ -1,6 +1,6 @@
 """Perception layer (Falcon). Use ``get_perception_client()`` — never import a
 concrete backend directly. The factory reads VRA_RUNTIME so the pipeline stays
-backend-agnostic."""
+backend-agnostic. CLOUD → torch Falcon (in-container); LOCAL → MLX Falcon."""
 
 from __future__ import annotations
 
@@ -9,10 +9,10 @@ from vra.perception.base import PerceptionClient
 
 
 def get_perception_client() -> PerceptionClient:
-    if settings.runtime is Runtime.VERTEX:
-        from vra.perception.vertex_client import VertexPerceptionClient
+    if settings.runtime is Runtime.CLOUD:
+        from vra.perception.torch_client import TorchPerceptionClient
 
-        return VertexPerceptionClient(endpoint=settings.vertex_gemma_endpoint)
+        return TorchPerceptionClient()
     from vra.perception.mlx_client import MLXPerceptionClient
 
     return MLXPerceptionClient()

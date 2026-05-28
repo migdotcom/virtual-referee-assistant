@@ -17,10 +17,18 @@ A factory (`get_perception_client()` / `get_reasoning_client()`) reads
 
 | RUNTIME | Perception | Reasoning | Use |
 |---|---|---|---|
-| `local` | `mlx_client` (Falcon via MLX) | `mlx_client` (Gemma via mlx_vlm) | fast/free dev on Apple Silicon |
-| `vertex` | `vertex_client` | `vertex_client` (Gemma on Vertex) | the deployable product |
+| `local` | `mlx_client` (Falcon via MLX) | `mlx_client` (Gemma via mlx_vlm) | dev on Apple Silicon |
+| `cloud` | `torch_client` (Falcon via torch, in-container) | `vertex_client` (Gemini via Vertex) | the deployable product |
 
 **Write the pipeline once, run it both places.** No double build.
+
+**Where Falcon runs (decided):** there is no managed Falcon service, so on `cloud`
+Falcon runs **in-process via torch inside our own container** — CPU-first, no extra
+service, no network hop. The pipeline is packaged as a **Cloud Run Job** (scale to
+zero: billed only while a clip is being analysed). If/when live real-time is needed,
+Falcon is promoted to a warm Cloud Run **GPU service** by flipping config
+(`falcon_device=cuda`) and pointing `torch_client` at it — the `PerceptionClient`
+seam absorbs the change. Reasoning stays managed Gemini either way.
 
 ## Layers
 

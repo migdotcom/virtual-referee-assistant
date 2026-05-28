@@ -1,5 +1,6 @@
-"""Reasoning layer (Gemma). Use ``get_reasoning_client()`` — the factory reads
-VRA_RUNTIME so the pipeline never names a concrete backend."""
+"""Reasoning layer. Use ``get_reasoning_client()`` — the factory reads VRA_RUNTIME
+so the pipeline never names a concrete backend. CLOUD → Gemini via Vertex;
+LOCAL → MLX Gemma (Apple Silicon)."""
 
 from __future__ import annotations
 
@@ -8,10 +9,10 @@ from vra.reasoning.base import ReasoningClient
 
 
 def get_reasoning_client() -> ReasoningClient:
-    if settings.runtime is Runtime.VERTEX:
+    if settings.runtime is Runtime.CLOUD:
         from vra.reasoning.vertex_client import VertexReasoningClient
 
-        return VertexReasoningClient(endpoint=settings.vertex_gemma_endpoint)
+        return VertexReasoningClient()
     from vra.reasoning.mlx_client import MLXReasoningClient
 
     return MLXReasoningClient()

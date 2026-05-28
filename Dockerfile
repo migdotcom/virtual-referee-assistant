@@ -28,7 +28,7 @@ RUN uv sync --frozen --no-dev --extra cloud --extra hitl
 FROM python:3.12-slim AS runtime
 ENV PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH" \
-    VRA_RUNTIME=vertex \
+    VRA_RUNTIME=cloud \
     VRA_EMBEDDING_BACKEND=vertex
 # libglib2.0-0 is the one shared lib opencv-python-headless needs at import.
 RUN apt-get update && apt-get install -y --no-install-recommends libglib2.0-0 \

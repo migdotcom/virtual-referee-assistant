@@ -12,9 +12,14 @@ Each phase is PR-sized. KISS / "best part is no part" / build-to-sell throughout
 
 ## Next
 
-- **Phase A — Cloud model clients.** Implement the Gemini-via-Vertex
-  `ReasoningClient` (replaces the Apple-only MLX path) and decide where Falcon
-  runs (Cloud Run Job vs small VM, CPU-first).
+- ✅ **Phase A — Cloud model clients.** Gemini-via-Vertex `ReasoningClient`
+  implemented + proven against live Vertex. Runtime seam renamed `vertex → cloud`
+  (= torch Falcon in-container + Gemini). **Falcon decision made:** runs in-process
+  via torch inside a **Cloud Run Job**, CPU-first, scale-to-zero; promote to a warm
+  Cloud Run GPU service only when live real-time demands it. `torch_client`
+  implemented against Falcon's torch API (not yet run — needs the pipeline image).
+  *Remaining for the run:* build the Falcon-bearing pipeline image + a Cloud Run
+  Job Terraform resource, then the spike (needs footage).
 - **Phase B — Perception spike (Phase 0 gate).** Go/no-go: can Gemini resolve the
   reaping geometry from Falcon masks + frame? Needs footage in `data/clips/`.
 - **Phase C — Full thread on one clip.** clip → perception → foul trigger →
