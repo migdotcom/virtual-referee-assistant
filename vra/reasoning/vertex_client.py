@@ -50,6 +50,9 @@ class VertexReasoningClient(ReasoningClient):
                 max_output_tokens=max_tokens,
                 # Our prompts define a JSON envelope; force the model to honor it.
                 response_mime_type="application/json",
+                # Disable 2.5 "thinking" — it would consume the output-token budget
+                # on hidden reasoning and truncate our (deterministic) JSON verdict.
+                thinking_config=types.ThinkingConfig(thinking_budget=0),
             ),
         )
         return response.text or ""
