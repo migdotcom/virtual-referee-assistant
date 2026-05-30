@@ -30,15 +30,15 @@ dependencies = [
 local = [
     "mlx-vlm>=0.1.0; platform_machine == 'arm64' and sys_platform == 'darwin'",
     "pycocotools>=2.0.7",
-    "opencv-python-headless>=4.9",
 ]
-# GCP deployment + distribution.
+# GCP deployment + distribution. (opencv comes from falcon-perception, which is
+# installed out-of-band in the pipeline image — see Dockerfile.pipeline. Adding
+# opencv here would duplicate the cv2 namespace falcon ships.)
 cloud = [
     "google-genai>=1.0",
     "google-cloud-aiplatform>=1.60",
     "google-cloud-pubsub>=2.21",
     "google-cloud-storage>=2.16",
-    "opencv-python-headless>=4.9",
 ]
 # RAG: local embedding fallback (Vertex embeddings come via the `cloud` extra).
 rag = ["sentence-transformers>=3.0"]

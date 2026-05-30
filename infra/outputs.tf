@@ -27,3 +27,8 @@ output "hitl_url" {
   description = "Live HITL console URL (empty until deploy_cloud_run = true)."
   value       = var.deploy_cloud_run ? google_cloud_run_v2_service.hitl[0].uri : ""
 }
+
+output "pipeline_job" {
+  description = "Cloud Run Job name for analysing clips (empty until deploy_pipeline_job = true)."
+  value       = var.deploy_pipeline_job ? google_cloud_run_v2_job.pipeline[0].name : ""
+}

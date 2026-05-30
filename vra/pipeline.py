@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 
 from vra.config import settings
 from vra.fouls import DETECTORS
+from vra.fouls.base import FoulCandidate
 from vra.perception import get_perception_client
 from vra.perception.tracking import Tracker
 from vra.reasoning import get_reasoning_client
@@ -110,6 +111,50 @@ def analyze_clip(
             register_draft(f"{clip_path.stem}-{idx}", draft)
             print(f"📋 drafted {foul_label} @ {ts:.1f}s ({draft.confidence:.0%}) → HITL")
     return drafts
+
+
+def analyze_image(
+    image_path: Path,
+    foul_label: str = "reaping",
+    *,
+    reasoning_max_tokens: int = 768,
+) -> FoulDraft:
+    """Run perception + reasoning on a SINGLE still image — no video, no trigger.
+
+    The simplest proof of the core loop: Falcon segments, Gemini judges against the
+    rules, we get one annotated `FoulDraft`. Always returns a draft (we *want* the
+    verdict on this still, whatever the confidence).
+    """
+    from PIL import Image
+
+    if foul_label not in DETECTORS:
+        raise ValueError(f"unknown foul '{foul_label}'. Known: {list(DETECTORS)}")
+
+    perception = get_perception_client()
+    reasoning = get_reasoning_client()
+    detector = DETECTORS[foul_label]()
+    citations = _retrieve_safe(foul_label)
+
+    img = Image.open(image_path).convert("RGB")
+    detections = perception.detect(img, detector.perception_query)
+    candidate = FoulCandidate(
+        foul_type=detector.foul_type,
+        frame_index=0,
+        timestamp_s=0.0,
+        offender_track_id=detections[0].track_id if detections else None,
+        focus_query=detector.perception_query,
+        note="single-image analysis",
+    )
+    raw = reasoning.reason(
+        img, judge_foul_prompt(foul_label, citations), max_tokens=reasoning_max_tokens
+    )
+    return build_draft(
+        image=img,
+        candidate=candidate,
+        detections=detections,
+        reasoning_raw=raw,
+        citations=citations,
+    )
 
 
 def main() -> None:  # pragma: no cover

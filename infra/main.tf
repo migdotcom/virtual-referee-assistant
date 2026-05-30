@@ -128,3 +128,50 @@ resource "google_cloud_run_v2_service_iam_member" "public" {
   role     = "roles/run.invoker"
   member   = "allUsers"
 }
+
+# ── Pipeline job (Falcon torch + Gemini, in-process; scale-to-zero) ────────────
+
+resource "google_cloud_run_v2_job" "pipeline" {
+  count    = var.deploy_pipeline_job ? 1 : 0
+  name     = "${var.name_prefix}-pipeline"
+  location = var.region
+
+  template {
+    template {
+      service_account = google_service_account.runtime.email
+      timeout         = "3600s"
+      max_retries     = 0
+      containers {
+        image = var.pipeline_image
+        # Falcon on CPU wants headroom; clip + --foul are passed at execution.
+        resources {
+          limits = {
+            cpu    = "4"
+            memory = "8Gi"
+          }
+        }
+        env {
+          name  = "VRA_RUNTIME"
+          value = "cloud"
+        }
+        env {
+          name  = "VRA_GCP_PROJECT"
+          value = var.project_id
+        }
+        env {
+          name  = "VRA_GCP_REGION"
+          value = var.region
+        }
+        env {
+          name  = "VRA_GCS_BUCKET"
+          value = google_storage_bucket.data.name
+        }
+        env {
+          name  = "VRA_PUBSUB_TOPIC"
+          value = google_pubsub_topic.validated_calls.name
+        }
+      }
+    }
+  }
+  depends_on = [google_project_service.apis]
+}

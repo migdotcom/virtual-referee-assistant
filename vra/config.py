@@ -55,8 +55,9 @@ class Settings(BaseSettings):
     falcon_dtype: str = "float32"
     falcon_compile: bool = False
 
-    # --- distribution ---
+    # --- distribution / storage ---
     pubsub_topic: str = "vra-validated-calls"
+    gcs_bucket: str = "data-driven-eng-dev-vra"
 
     # --- RAG ---
     embedding_backend: EmbeddingBackend = EmbeddingBackend.LOCAL

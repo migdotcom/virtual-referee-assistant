@@ -32,3 +32,15 @@ variable "allow_unauthenticated" {
   description = "Allow public access to the HITL console (demo). Keep false for real deployments."
   default     = false
 }
+
+variable "deploy_pipeline_job" {
+  type        = bool
+  description = "Create the Cloud Run Job that runs the Falcon+Gemini pipeline over a clip."
+  default     = false
+}
+
+variable "pipeline_image" {
+  type        = string
+  description = "Full image ref for the pipeline Job (the Falcon-bearing image)."
+  default     = ""
+}

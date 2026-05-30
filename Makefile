@@ -59,7 +59,11 @@ clean:
 
 image:
 	gcloud builds submit --project $(PROJECT) --config cloudbuild.yaml \
-		--substitutions=_REGION=$(REGION),_REPO=$(REPO),_TAG=latest .
+		--substitutions=_REGION=$(REGION),_REPO=$(REPO),_IMAGE=vra,_DOCKERFILE=Dockerfile,_TAG=latest .
+
+pipeline-image:
+	gcloud builds submit --project $(PROJECT) --config cloudbuild.yaml \
+		--substitutions=_REGION=$(REGION),_REPO=$(REPO),_IMAGE=vra-pipeline,_DOCKERFILE=Dockerfile.pipeline,_TAG=latest .
 
 tf-init:
 	cd infra && terraform init
