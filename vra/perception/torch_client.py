@@ -22,6 +22,32 @@ if TYPE_CHECKING:
     from PIL.Image import Image
 
 
+def _patch_falcon_mask_device(device) -> None:
+    """Workaround for an upstream Falcon bug.
+
+    Falcon's batch engine builds its FlexAttention mask via
+    ``create_batch_attention_mask`` → ``create_attention_mask(mask_mod, B, None, S, S)``
+    — with NO ``device`` arg, so PyTorch's ``create_block_mask`` defaults to CPU.
+    On a CUDA model the mask's closure tensors are on GPU, so the block-mask build
+    raises ``Tensor on device cpu is not on the expected device cuda:0``. (TII's own
+    demo defaults to the *paged* engine, so they never hit it.)
+
+    We inject the model's device into that call. Idempotent.
+    """
+    import falcon_perception.attention as fattn
+
+    if getattr(fattn, "_vra_device_patched", False):
+        return
+    original = fattn.create_attention_mask
+
+    def patched(*args, **kwargs):
+        kwargs.setdefault("device", device)
+        return original(*args, **kwargs)
+
+    fattn.create_attention_mask = patched
+    fattn._vra_device_patched = True
+
+
 class TorchPerceptionClient(PerceptionClient):
     def __init__(self, model_id: str | None = None) -> None:
         self.model_id = model_id or settings.falcon_model_id
@@ -45,6 +71,7 @@ class TorchPerceptionClient(PerceptionClient):
             self._tokenizer.eos_token_id,
             self._tokenizer.end_of_query_token_id,
         ]
+        _patch_falcon_mask_device(self._model.device)
 
     def detect(self, image: Image, query: str, task: str = "segmentation") -> list[Detection]:
         self._ensure_loaded()
