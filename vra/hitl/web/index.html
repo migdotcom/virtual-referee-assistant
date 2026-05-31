@@ -32,6 +32,7 @@
         const cite = (d.citations || []).map(c => `<div class="rule"><b>${c.rule_id}</b> — ${c.title}<br>${c.text.slice(0,240)}…</div>`).join('');
         return `<div class="card">
           <div class="conf">${d.foul_type.toUpperCase()} · ${(d.confidence*100).toFixed(0)}% confidence</div>
+          ${d.image_url ? `<img src="${d.image_url}" alt="annotated evidence" />` : ''}
           <p><b>Limb state:</b> ${d.limb_state || '—'}</p>
           <p>${d.rationale || ''}</p>
           ${cite}

@@ -60,6 +60,16 @@ it's here.
   falcon-perception — so its `torch>=2.11` is satisfied without the multi-GB CUDA
   build. (Falcon's `cu128` pin is project-local uv config, ignored for a dependency.)
 
+- **⚠️ REVISED 2026-05-31 — Falcon is GPU-only.** First real run failed:
+  `ModuleNotFoundError: triton`. Falcon's `model.py` implements attention with
+  **Triton JIT + FlexAttention** = CUDA kernels with **no CPU code path**. So
+  CPU-first is impossible for Falcon (not just slow). **New decision: run the
+  pipeline Job on an NVIDIA L4 GPU via Cloud Run** (per-second billing, scale to
+  zero → ~5–10¢/run; project has L4 quota). The CPU-torch install trick is reverted
+  — we now let Falcon pull its default **CUDA** torch, which bundles Triton. Image
+  grows to ~6 GB (only the on-demand Job; the HITL service image stays slim).
+  Fallback if Cloud Run GPU quota is denied: a GCE L4 VM (compute L4 quota = 1).
+
 ### D6 — Infrastructure as Code first (Terraform), parameterized by `project_id`
 - **Decision:** All GCP resources declared in Terraform; one variable stands the
   whole system up in any account.

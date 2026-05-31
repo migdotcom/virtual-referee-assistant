@@ -74,9 +74,12 @@ def analyze_clip(
     *,
     sample_fps: float = 2.0,
     min_confidence: float = 0.5,
-    push_to_hitl: bool = True,
 ) -> list[FoulDraft]:
-    """Run the full thread over one clip for one foul; return the drafted calls."""
+    """Run the full thread over one clip for one foul; return the drafted calls.
+
+    Persistence (writing drafts to GCS for the HITL console) is the caller's job —
+    see ``vra.jobs.analyze_job`` — so this stays a pure compute function.
+    """
     if foul_label not in DETECTORS:
         raise ValueError(f"unknown foul '{foul_label}'. Known: {list(DETECTORS)}")
 
@@ -105,11 +108,7 @@ def analyze_clip(
             continue
 
         drafts.append(draft)
-        if push_to_hitl:
-            from vra.hitl.server import register_draft
-
-            register_draft(f"{clip_path.stem}-{idx}", draft)
-            print(f"📋 drafted {foul_label} @ {ts:.1f}s ({draft.confidence:.0%}) → HITL")
+        print(f"📋 drafted {foul_label} @ {ts:.1f}s ({draft.confidence:.0%})")
     return drafts
 
 

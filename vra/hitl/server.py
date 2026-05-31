@@ -14,24 +14,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from vra.report.schema import FoulDraft, ValidatedCall, Verdict
-
-# In-memory pending queue. KISS for v1 (single mat, single tablet); swap for
-# Firestore/Redis when we go multi-mat.
-_PENDING: dict[str, FoulDraft] = {}
-
-
-def register_draft(draft_id: str, draft: FoulDraft) -> None:
-    _PENDING[draft_id] = draft
-
-
-def get_pending() -> dict[str, FoulDraft]:
-    return dict(_PENDING)
+from vra.report.schema import ValidatedCall, Verdict
 
 
 def _build_app() -> Any:
     from fastapi import FastAPI, Form, HTTPException
-    from fastapi.responses import HTMLResponse
+    from fastapi.responses import HTMLResponse, Response
+
+    from vra.hitl import store
 
     app = FastAPI(title="VRA — Referee Console")
     web_dir = Path(__file__).parent / "web"
@@ -42,7 +32,19 @@ def _build_app() -> Any:
 
     @app.get("/api/pending")
     def pending() -> dict[str, dict]:
-        return {k: v.model_dump(mode="json") for k, v in _PENDING.items()}
+        out = {}
+        for draft_id, draft in store.list_pending().items():
+            d = draft.model_dump(mode="json")
+            d["image_url"] = f"/api/image?id={draft_id}"
+            out[draft_id] = d
+        return out
+
+    @app.get("/api/image")
+    def image(id: str) -> Response:
+        data = store.load_image(id)
+        if data is None:
+            raise HTTPException(404, "no image for draft")
+        return Response(content=data, media_type="image/png")
 
     @app.post("/api/validate")
     def validate(
@@ -52,7 +54,7 @@ def _build_app() -> Any:
         ref_signature: str = Form(...),
         ref_note: str | None = Form(None),
     ) -> dict:
-        draft = _PENDING.pop(draft_id, None)
+        draft = store.load_draft(draft_id)
         if draft is None:
             raise HTTPException(404, "unknown or already-validated draft")
         call = ValidatedCall(
@@ -66,6 +68,7 @@ def _build_app() -> Any:
             from vra.events.publisher import publish_call
 
             publish_call(call)
+        store.mark_validated(draft_id, call)
         return {"status": "ok", "actionable": call.is_actionable}
 
     return app

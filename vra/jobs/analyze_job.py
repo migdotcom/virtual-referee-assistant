@@ -72,7 +72,6 @@ def main() -> None:
                 args.foul,
                 sample_fps=args.fps,
                 min_confidence=args.min_confidence,
-                push_to_hitl=False,  # cross-process: persist to GCS instead of in-memory
             )
 
         for d in drafts:

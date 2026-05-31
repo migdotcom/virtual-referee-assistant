@@ -132,22 +132,32 @@ resource "google_cloud_run_v2_service_iam_member" "public" {
 # ── Pipeline job (Falcon torch + Gemini, in-process; scale-to-zero) ────────────
 
 resource "google_cloud_run_v2_job" "pipeline" {
-  count    = var.deploy_pipeline_job ? 1 : 0
-  name     = "${var.name_prefix}-pipeline"
-  location = var.region
+  count        = var.deploy_pipeline_job ? 1 : 0
+  name         = "${var.name_prefix}-pipeline"
+  location     = var.region
+  launch_stage = "BETA" # GPU on Cloud Run Jobs
 
   template {
     template {
       service_account = google_service_account.runtime.email
       timeout         = "3600s"
       max_retries     = 0
+
+      # Falcon's attention is Triton/FlexAttention (GPU-only) → one NVIDIA L4.
+      # No zonal redundancy = cheaper + more schedulable for a batch job.
+      gpu_zonal_redundancy_disabled = true
+      node_selector {
+        accelerator = "nvidia-l4"
+      }
+
       containers {
         image = var.pipeline_image
-        # Falcon on CPU wants headroom; clip + --foul are passed at execution.
+        # Cloud Run GPU requires >= 4 cpu and >= 16Gi memory.
         resources {
           limits = {
-            cpu    = "4"
-            memory = "8Gi"
+            cpu              = "8"
+            memory           = "32Gi"
+            "nvidia.com/gpu" = "1"
           }
         }
         env {
