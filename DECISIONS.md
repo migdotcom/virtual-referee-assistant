@@ -100,7 +100,7 @@ it's here.
 - **Rejected:** Vector RAG as the permanent rulebook mechanism; the deprecated
   `vertexai.language_models` embedding path.
 
-### D9 — Disable Gemini 2.5 "thinking" for the JSON verdict
+### D9 — Disable Gemini 2.5 "thinking" for the JSON verdict  ❌ SUPERSEDED by D12
 - **Decision:** `thinking_budget = 0` on reasoning calls.
 - **Why:** 2.5's hidden "thinking" tokens are drawn from the *same* output-token
   budget as the answer and are generated first — they were truncating our JSON.
@@ -126,3 +126,38 @@ it's here.
 - **Trade-off:** Eventual-consistency latency (seconds) vs instant in-memory.
 - **Rejected:** A shared Pub/Sub "drafts" topic (more infra), Firestore/Redis
   (more infra than a 1-mat v1 needs).
+
+### D12 — Reasoning model: Gemini 2.5 **Pro** with thinking ON (supersedes D9)
+- **Decision:** Use `gemini-2.5-pro` with **dynamic thinking** (`thinking_budget = -1`)
+  and a generous `max_output_tokens = 4096`.
+- **Why:** Judging a foul is a *geometry* problem — e.g. reaping hinges on whether
+  the foot crosses the opponent's body **midline**. Flash-without-thinking
+  confidently *cleared* real fouls; Pro + thinking actually reasons the geometry
+  out before the verdict. The earlier truncation (D9) was a **token-budget** bug
+  (thinking shared a 512 cap), not a reason to kill thinking — so we keep thinking
+  and give the output room instead.
+- **Trade-off:** Pro is slower and ~10× the per-token cost of Flash; thinking adds
+  latency + (hidden) token cost. Acceptable: officiating accuracy >> a few cents.
+- **Rejected:** Flash + `thinking_budget=0` (cheap but under-reasons and
+  over-confidently clears fouls — the dangerous failure mode, see D10).
+- **Supporting fix:** `analyze_image` must NOT pass a small `max_tokens` (it was
+  hard-coded to 768) — that would re-truncate Pro's thinking. It now defers to
+  `gemini_max_output_tokens`.
+
+### D13 — Falcon GPU bring-up log (the five layers we peeled)
+Getting Falcon to actually run in the cloud took five distinct fixes — recorded so
+nobody re-treads them:
+1. `No module named triton` → CPU torch has no Triton → install **CUDA torch**
+   (Falcon's attention is GPU-only; reverses D5's CPU-first install trick).
+2. `device=cpu` on a GPU box → config default → set **`VRA_FALCON_DEVICE=cuda`**
+   on the Job.
+3. `Tensor on device cpu ... expected cuda:0` → Falcon's batch engine calls
+   `create_block_mask` with no `device=` (defaults to CPU) → **monkeypatch** to
+   inject the model device (their demo uses the *paged* engine, so they never hit it).
+4. `Failed to find C compiler` → Triton **JIT-compiles** kernels at runtime, needing
+   gcc + Python headers → runtime image switched from `python:3.12-slim` to full
+   **`python:3.12`**.
+5. *(watching)* — first run that gets past kernel compilation.
+
+**Net infra for Falcon:** Cloud Run **Job**, 1× **L4 GPU**, full-python image
+(~7-8 GB), torch CUDA + Triton, scale-to-zero. ~5-10¢ per on-demand run.

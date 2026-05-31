@@ -33,7 +33,7 @@ class MLXReasoningClient(ReasoningClient):
         self._model, self._processor = load(self.model_id)
         self._config = load_config(self.model_id)
 
-    def reason(self, image: Image, prompt: str, max_tokens: int = 512) -> str:
+    def reason(self, image: Image, prompt: str, max_tokens: int | None = None) -> str:
         self._ensure_loaded()
         from mlx_vlm import generate
         from mlx_vlm.prompt_utils import apply_chat_template
@@ -48,7 +48,7 @@ class MLXReasoningClient(ReasoningClient):
                 fmt,
                 [frame_path],
                 verbose=False,
-                max_tokens=max_tokens,
+                max_tokens=max_tokens or 512,
                 temperature=0.1,
             )
         return res.text if hasattr(res, "text") else str(res)

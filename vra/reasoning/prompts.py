@@ -45,5 +45,12 @@ def judge_foul_prompt(foul_label: str, citations: list[RuleCitation]) -> str:
         f"{rules_block}\n\n"
         "Examine the frame, compare the athletes' positions to the rules above, and "
         "decide whether the foul occurred. Ground your rationale in the rule text and "
-        "describe the limb state precisely.\n" + _JSON_CONTRACT
+        "describe the limb state precisely.\n"
+        "Method: first identify the geometric reference the rule turns on (e.g. the "
+        "opponent's vertical body midline / body limit for reaping, or the joint and "
+        "its natural range for joint locks) and reconstruct it mentally on the image; "
+        "then determine which side of it the relevant limb is on. Reason through the "
+        "geometry step by step before the verdict. If the deciding region is too small, "
+        "occluded, or the camera angle hides it, do NOT clear the foul — return low "
+        "confidence so it escalates to a human.\n" + _JSON_CONTRACT
     )

@@ -45,8 +45,16 @@ class Settings(BaseSettings):
 
     # --- models ---
     falcon_model_id: str = "tiiuae/Falcon-Perception"
-    # Reasoning: managed Gemini via Vertex (CLOUD runtime).
-    gemini_model: str = "gemini-2.5-flash"
+    # Reasoning: managed Gemini via Vertex (CLOUD runtime). Pro + thinking is what
+    # actually resolves foul geometry (e.g. reaping's "foot beyond the body midline");
+    # flash-without-thinking confidently clears real fouls. See ROADMAP.
+    gemini_model: str = "gemini-2.5-pro"
+    # Dynamic thinking (-1) lets the model reason about limb geometry before the
+    # verdict; 0 disables it. The earlier truncation bug was a token-budget issue
+    # (thinking shared a 512 cap), not a reason to disable thinking — so we keep it
+    # on and give the output room below.
+    gemini_thinking_budget: int = -1
+    gemini_max_output_tokens: int = 4096
     # Reasoning: MLX Gemma (LOCAL runtime only).
     gemma_model_id: str = "mlx-community/gemma-4-e4b-it-8bit"
     # Falcon torch execution (CLOUD runtime). CPU-first; bump to "cuda"/"bfloat16"

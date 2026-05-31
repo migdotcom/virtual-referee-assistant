@@ -170,6 +170,19 @@ resource "google_cloud_run_v2_job" "pipeline" {
           name  = "VRA_FALCON_DEVICE"
           value = "cuda"
         }
+        # Reasoning model (Gemini 2.5 Pro + thinking) made explicit in IaC.
+        env {
+          name  = "VRA_GEMINI_MODEL"
+          value = "gemini-2.5-pro"
+        }
+        env {
+          name  = "VRA_GEMINI_THINKING_BUDGET"
+          value = "-1"
+        }
+        env {
+          name  = "VRA_GEMINI_MAX_OUTPUT_TOKENS"
+          value = "4096"
+        }
         env {
           name  = "VRA_GCP_PROJECT"
           value = var.project_id

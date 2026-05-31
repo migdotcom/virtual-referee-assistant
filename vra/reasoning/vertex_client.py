@@ -34,7 +34,7 @@ class VertexReasoningClient(ReasoningClient):
             location=settings.gcp_region,
         )
 
-    def reason(self, image: Image, prompt: str, max_tokens: int = 512) -> str:
+    def reason(self, image: Image, prompt: str, max_tokens: int | None = None) -> str:
         self._ensure_client()
         from google.genai import types
 
@@ -47,12 +47,15 @@ class VertexReasoningClient(ReasoningClient):
             contents=[prompt, image_part],
             config=types.GenerateContentConfig(
                 temperature=0.1,
-                max_output_tokens=max_tokens,
+                max_output_tokens=max_tokens or settings.gemini_max_output_tokens,
                 # Our prompts define a JSON envelope; force the model to honor it.
                 response_mime_type="application/json",
-                # Disable 2.5 "thinking" — it would consume the output-token budget
-                # on hidden reasoning and truncate our (deterministic) JSON verdict.
-                thinking_config=types.ThinkingConfig(thinking_budget=0),
+                # Keep 2.5 "thinking" ON — it's what lets the model construct the
+                # foul geometry (e.g. the opponent's body midline) before deciding.
+                # The output budget above is sized so thinking can't truncate the JSON.
+                thinking_config=types.ThinkingConfig(
+                    thinking_budget=settings.gemini_thinking_budget
+                ),
             ),
         )
         return response.text or ""

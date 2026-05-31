@@ -116,7 +116,7 @@ def analyze_image(
     image_path: Path,
     foul_label: str = "reaping",
     *,
-    reasoning_max_tokens: int = 768,
+    reasoning_max_tokens: int | None = None,
 ) -> FoulDraft:
     """Run perception + reasoning on a SINGLE still image — no video, no trigger.
 
