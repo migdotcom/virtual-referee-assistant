@@ -29,9 +29,12 @@ RUN uv pip install --python "$VIRTUAL_ENV/bin/python" \
     "falcon-perception @ git+https://github.com/tiiuae/falcon-perception.git"
 
 
-FROM python:3.12-slim AS runtime
+# Full (non-slim) python: ships gcc + Python headers, which Triton needs to
+# JIT-compile Falcon's GPU kernels at runtime. Slim stripped those out.
+FROM python:3.12 AS runtime
 ENV PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH" \
+    CC=gcc \
     VRA_RUNTIME=cloud \
     VRA_EMBEDDING_BACKEND=vertex \
     HF_HUB_ENABLE_HF_TRANSFER=1
