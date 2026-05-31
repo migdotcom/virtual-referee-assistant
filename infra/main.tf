@@ -164,6 +164,12 @@ resource "google_cloud_run_v2_job" "pipeline" {
           name  = "VRA_RUNTIME"
           value = "cloud"
         }
+        # The job runs on an L4 — tell Falcon to use it (default is cpu, which
+        # can't run Falcon's CUDA-only FlexAttention kernels).
+        env {
+          name  = "VRA_FALCON_DEVICE"
+          value = "cuda"
+        }
         env {
           name  = "VRA_GCP_PROJECT"
           value = var.project_id
