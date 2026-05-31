@@ -1,0 +1,118 @@
+# Decision Log
+
+Why the system is built the way it is — the trade-offs behind each choice, and
+the alternatives we rejected. Newest at the bottom. (Lightweight ADR style:
+*Decision → Why → Trade-off → Rejected alternatives*.)
+
+This doubles as a teaching doc: if you want to understand *why* a piece exists,
+it's here.
+
+---
+
+### D1 — Tracer-bullet scope: one foul, one clip, end-to-end (not breadth)
+- **Decision:** Build every layer of the spec, but at width = 1 (one foul, one
+  clip, one consumer), end-to-end, before adding more fouls/cameras/endpoints.
+- **Why:** A thin thread that pierces all four layers proves the architecture and
+  is demo-able. Breadth (many fouls, live cameras) is where projects stall.
+- **Trade-off:** Early demo isn't feature-rich; some layers are stubs at first.
+- **Rejected:** "Perception-only proof first" (too narrow); "full multi-foul live"
+  (too broad, slow to first signal).
+
+### D2 — Runtime seam: `PerceptionClient` / `ReasoningClient` interfaces + a factory
+- **Decision:** The pipeline talks only to two abstract interfaces; a factory
+  picks the concrete backend from `VRA_RUNTIME` (`local` = MLX on Apple Silicon,
+  `cloud` = torch Falcon + Gemini).
+- **Why:** Write the pipeline once, run it on a laptop *or* in the cloud with no
+  rewrite. The abstraction is the one "part" that earns its keep.
+- **Trade-off:** A little indirection; two implementations to maintain.
+- **Rejected:** Hard-coding the cloud path (couldn't iterate locally) or building
+  two separate codebases (double maintenance).
+
+### D3 — Packaging: uv + pyproject.toml (hatchling)
+- **Decision:** `uv` for env/locking, `pyproject.toml` (PEP 621) for everything,
+  `hatchling` build backend.
+- **Why:** One config file; a committed `uv.lock` = reproducible installs (the
+  "build-to-sell" bar). uv is fast and standards-based.
+- **Trade-off:** Newer tool; contributors must install uv.
+- **Rejected:** `requirements.txt` (no lockfile), `setup.py` (legacy/executable),
+  Poetry (heavier, own syntax), conda (overkill).
+
+### D4 — Reasoning: managed Gemini (Vertex), not self-hosted Gemma — for v1
+- **Decision:** Use managed Gemini via Vertex for reasoning. No model weights
+  stored or hosted.
+- **Why:** Deletes the hardest ops problem (GPU model hosting). Also makes
+  "deploy to any GCP account" trivial — nothing to reproduce but API calls.
+- **Trade-off:** Per-call cost + data leaves to Google's API (a concern for some
+  customers); not the open model the spec named.
+- **Rejected (kept in reserve):** Self-hosted open Gemma on Vertex — the future
+  "sovereign tier" for data-residency/offline customers (swap behind D2's seam).
+
+### D5 — Falcon runs in-process via torch, inside a Cloud Run Job (CPU-first)
+- **Decision:** No managed Falcon exists, so it runs in our own container as a
+  Cloud Run Job — CPU first, scale-to-zero (billed only while a clip runs).
+- **Why:** One container, no extra service, no network hop, ~$0 idle. Matches our
+  container/Terraform stack.
+- **Trade-off:** CPU inference is slow (minutes); cold start pulls a ~2 GB image.
+- **Rejected (for now):** GPU VM (idle cost + quota wait), dedicated GPU service
+  (warm cost), Vertex custom endpoint (heavier). Promote to a warm GPU service
+  later for live/real-time — the seam absorbs it.
+- **Install trick:** `pip install torch` from the **CPU index first**, *then*
+  falcon-perception — so its `torch>=2.11` is satisfied without the multi-GB CUDA
+  build. (Falcon's `cu128` pin is project-local uv config, ignored for a dependency.)
+
+### D6 — Infrastructure as Code first (Terraform), parameterized by `project_id`
+- **Decision:** All GCP resources declared in Terraform; one variable stands the
+  whole system up in any account.
+- **Why:** Reproducibility = sellability. API enablement is `disable_on_destroy=false`
+  so tearing down VRA never breaks other workloads in a shared project.
+- **Trade-off:** Writing IaC before the system fully settles risks minor rework.
+- **Rejected:** Click-ops in the console (not reproducible), per-account manual setup.
+
+### D7 — Rule storage: flat numpy cosine index, not a managed vector DB
+- **Decision:** Store rule embeddings as `vectors.npz` + `meta.json`; brute-force
+  cosine search in memory.
+- **Why:** The rulebook is ~42 chunks. For that size, brute force is instant,
+  free, zero-infra. A managed Vector Search service would be absurd over-engineering.
+- **Trade-off:** Wouldn't scale to millions of vectors (we don't have them).
+- **Rejected:** Vertex Vector Search / Pinecone (built for scale we don't have).
+
+### D8 — Rule grounding direction: context-stuffing over RAG (for the core rulebook)
+- **Decision (direction):** The whole ruleset is only ~20k tokens — small enough to
+  put directly in Gemini's context (with context caching) rather than retrieve. RAG
+  is reserved for the *growing case-study corpus*, where it actually earns its keep.
+- **Why:** Fewer moving parts, no retrieval misses, and it drops a deprecated
+  embedding SDK. "Best part is no part."
+- **Trade-off:** ~20k input tokens/call (cheap when cached) vs RAG's ~2k.
+- **For thread completion:** the built RAG index degrades gracefully (no index in
+  the cloud image → reasoning proceeds without citations), so we DON'T refactor
+  rule-grounding mid-thread — ship the thread, then wire context-stuffing. *(Lesson:
+  don't rebuild a working part while you're closing a tracer bullet.)*
+- **Rejected:** Vector RAG as the permanent rulebook mechanism; the deprecated
+  `vertexai.language_models` embedding path.
+
+### D9 — Disable Gemini 2.5 "thinking" for the JSON verdict
+- **Decision:** `thinking_budget = 0` on reasoning calls.
+- **Why:** 2.5's hidden "thinking" tokens are drawn from the *same* output-token
+  budget as the answer and are generated first — they were truncating our JSON.
+- **Trade-off:** Less deep reasoning on hard calls (re-enable with a bigger output
+  cap if a foul needs it).
+- **Rejected:** Just raising max_output_tokens (wasteful; thinking still hidden).
+
+### D10 — Confidence must track *perceptual* certainty (not just rule logic)
+- **Decision:** When the relevant region is too small/occluded to resolve (e.g.
+  finger grips), the reasoner must output low confidence and **escalate to a human**,
+  never confidently auto-clear.
+- **Why:** Empirically, the model confidently (0.9) cleared a real small-joint foul
+  it physically couldn't see. A confident wrong "no" is the dangerous failure mode.
+- **Trade-off:** More calls routed to humans; needs a calibration mechanism.
+- **Consequence:** Foul *tiers* — gross-geometry (reaping, out-of-bounds) =
+  auto-detect; finger/small-joint = flag-for-human-review.
+
+### D11 — HITL drafts shared via GCS, not in-process memory
+- **Decision:** The pipeline (a separate Job process) writes drafts to GCS; the
+  HITL console reads pending drafts from GCS.
+- **Why:** The Job and the console are different processes/containers — they can't
+  share an in-memory queue. GCS is durable, already provisioned, survives restarts.
+- **Trade-off:** Eventual-consistency latency (seconds) vs instant in-memory.
+- **Rejected:** A shared Pub/Sub "drafts" topic (more infra), Firestore/Redis
+  (more infra than a 1-mat v1 needs).

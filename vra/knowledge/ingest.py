@@ -62,7 +62,12 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
         from vertexai.language_models import TextEmbeddingModel
 
         model = TextEmbeddingModel.from_pretrained(settings.vertex_embedding_model)
-        return [e.values for e in model.get_embeddings(texts)]
+        # Vertex caps each request at 250 instances AND ~20k tokens, so batch small.
+        out: list[list[float]] = []
+        batch = 8
+        for i in range(0, len(texts), batch):
+            out.extend(e.values for e in model.get_embeddings(texts[i : i + batch]))
+        return out
     # local default
     from sentence_transformers import SentenceTransformer
 
