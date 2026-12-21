@@ -2,9 +2,9 @@
 
 A jiu-jitsu video review prototype. Falcon flags regions for inspection. A referee reviews the annotated frame, reasoning and available rule citations before any call reaches coaches.
 
-[30-second console walkthrough](https://raw.githubusercontent.com/migdotcom/migdotcom/main/projects/review.mp4) · [System diagram and offline test](https://github.com/migdotcom/migdotcom/blob/main/projects/referee.md)
+![Virtual Referee architecture: detection, reasoning and referee review](https://raw.githubusercontent.com/migdotcom/migdotcom/main/architecture/referee.svg)
 
-The walkthrough uses synthetic drafts and local substitutes for storage and publication. It demonstrates the review gate, not foul-detection accuracy.
+[Run the offline review test](https://github.com/migdotcom/migdotcom/blob/main/projects/referee.md#replay-the-review-test) with synthetic drafts and in-memory substitutes for storage and publication. It checks the review process, not foul-detection accuracy.
 
 ## How a call moves through the system
 
